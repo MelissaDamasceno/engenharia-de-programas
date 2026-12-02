@@ -1,0 +1,244 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper, margin=2.0cm]{geometry}
+\usepackage{fontspec}
+\usepackage[portuguese, bidi=basic, provide=*]{babel}
+% A linha \babelprovide[import, onchar=ids fonts]{portuguese} do template foi removida:
+% o português já vem da opção do babel e, no TeX Live 2023, ela causa
+% "Command \portuguesedate already defined".
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\definecolor{corDelta}{RGB}{230,242,255}
+\definecolor{corBeta}{RGB}{230,255,230}
+\definecolor{corGamma}{RGB}{255,245,220}
+\definecolor{corAlpha}{RGB}{255,230,230}
+\definecolor{corTheta}{RGB}{242,225,255}
+\definecolor{corGrupo}{RGB}{235,235,235}
+\newcommand{\dl}[2]{\begin{tabular}[c]{@{}c@{}}#1\\#2\end{tabular}}
+
+\title{\textbf{Universidade do Estado da Bahia -- UNEB} \\
+Departamento de Ciências Exatas e da Terra -- DCET \\
+\large Engenharia de Programas (2026.2) -- Prof. Dr. Diego Gervasio Frias Suarez}
+\author{\textbf{Relatório Técnico -- Crédito 3: Avaliação Analítica \textit{Bottom-Up} (Método F.O.C.A.)} \\
+\textbf{Equipe 09 -- Machado98} -- \textbf{Missão 3: \textit{Structure of Arrays} (SoA)} \\
+Integrantes: Melissa Vitória Chagas Damasceno, Bruno Novais Costa Simões \\ e Caio Lucena Andrade Paula}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+A Missão 3 (\textit{Structure of Arrays}) substitui a lista \texttt{X} de pixels \texttt{[R, G, B]} do FCM por três listas independentes, \texttt{X\_R}, \texttt{X\_G} e \texttt{X\_B}, acessadas por \texttt{X\_canais[c][i]}. A contagem F.O.C.A. foi feita por um auditor estático escrito em Python (AST + SymPy) com auxílio de LLM. O auditor reproduz exatamente a equação oficial do Baseline e foi homologado manualmente no bloco de atualização dos centroides. Separando os blocos em \textbf{Grupo A (Inicialização/Finalização, $\times 1$)} e \textbf{Grupo B (Regime Iterativo, $\times I$)}, obtivemos $f_{\text{Missão}}(n,K,I) = 15I\,nK^2 + (122I+30)\,nK + (27I+59)\,n + 54I\,K + (27I+49)$. A diferença para o Baseline é $\Delta f = -2n + 6$, toda em alocações e toda no Grupo A: o Grupo B tem custo F.O.C.A. idêntico. A Ponte de Projeção ($K^2 \approx 6K - 8{,}333$) leva $\beta_0 = 599 > 0$ a $\beta_{\text{proj}} = -1901 < 0$, o que explica o sinal negativo de $\beta$ medido no Crédito 2. As superfícies normalizadas pela média ($\hat{f} = f/\bar{f}$ e $\hat{T} = T/\bar{T}$) diferem em 2,11\% em média, e os $\alpha$ normalizados em 4,5\%. Já a variação de tempo medida entre SoA e Puro ($-3{,}2\%$) é de 100 a 250 vezes maior que a prevista ($-0{,}01\%$ a $-0{,}03\%$) e escala com $nK$, ou seja, nasce no Grupo B, onde $\Delta f = 0$. A contagem estática não distingue os dois caminhos de memória que \texttt{X[i][c]} e \texttt{X\_canais[c][i]} percorrem no CPython.
+\end{abstract}
+
+\section{Introdução e Convenções Oficiais de Contagem F.O.C.A. ($F = 0$)}
+
+A Missão 3 proíbe guardar os pixels como pacotes \texttt{[R, G, B]} (\textit{Array of Structures}) e exige três vetores isolados, um por canal. A modificação atua nos dois grupos:
+\begin{itemize}
+    \item \textbf{Grupo A (bloco A1):} o laço de extração deixa de criar uma lista de três elementos por pixel e passa a fazer três inserções em listas já existentes. Fora do laço, surgem as listas \texttt{X\_G} e \texttt{X\_B} e a tupla de referências \texttt{X\_canais = (X\_R, X\_G, X\_B)}.
+    \item \textbf{Grupo B (blocos B1 e B2):} o acesso \texttt{X[i][c]} vira \texttt{X\_canais[c][i]} nas Fases 2 (centroides) e 3 (distâncias). O laço \texttt{for c in range(canais)} foi mantido, porque desenrolá-lo seria a Missão 4.
+\end{itemize}
+O restante do código é idêntico ao \texttt{FCM\_PURO\_v3.py}. As funções auxiliares (\texttt{float}, \texttt{random.random}, \texttt{.append}) foram todas abertas em primitivas de Operações ($o$), Comparações ($c$) e Alocações/Atribuições ($a$), de modo que a componente de chamadas de função é nula ($F = 0$).
+
+A contagem foi automatizada pelo script \texttt{auditor\_foca.py}, criado com auxílio de LLM a partir do prompt guia da disciplina. O script percorre a AST da função \texttt{fcm\_processar\_imagem}, mantém a pilha de laços ativos e acumula o vetor simbólico $[O, C, A]$ em SymPy. Duas verificações garantem a contagem: (i) aplicado ao \texttt{FCM\_PURO\_v3.py}, o script reproduz \textbf{exatamente} a equação oficial do Baseline; (ii) a soma de (número de execuções $\times$ vetor local) sobre todas as linhas da tabela de auditoria coincide com o total obtido pela fórmula recursiva dos laços. Os arquivos \texttt{auditoria\_foca\_log.txt} e \texttt{foca\_audit\_resultado.json} gerados pelo script acompanham este relatório, e o código está no repositório da equipe (\url{https://github.com/MelissaDamasceno/engenharia-de-programas}, pasta \texttt{credito3/}).
+
+\subsection{Regras Estruturais Aplicadas (Padrão Crédito 1)}
+\begin{itemize}
+    \item \textbf{Gestão de Laços (\texttt{for} / \texttt{while} de $L$ repetições com corpo $B = [0, b_o, b_c, b_a]$):}
+    \begin{itemize}
+        \item \textit{Inicialização fixa ($g_1$):} $[0, 0, 0, 2]$ ($2a$).
+        \item \textit{Controle por repetição ($g_r$, executado $L+1$ vezes):} $[0, 1, 1, 4]$ ($1o + 1c + 4a$).
+        \item \textit{Expansão fechada do laço:} $\text{FOCA}_{\text{laço}}(L, B) = [0, \; (b_o+1)L + 1, \; (b_c+1)L + 1, \; (b_a+4)L + 6]$.
+    \end{itemize}
+    \item \textbf{Abertura de Operações Nativas e da Missão:}
+    \begin{itemize}
+        \item \texttt{random.random()}: $1o, \; 0c, \; 2a$; \quad \texttt{+=} / \texttt{-=}: $1o, \; 0c, \; 1a$; \quad \texttt{.append()}: $0o, \; 0c, \; 1a$.
+        \item \texttt{float(x)}: $1o$ + custo de \texttt{x}. Lista literal dinâmica de $k$ elementos: $(k+1)a$; tupla dinâmica de $k$ elementos: $ka$; lista vazia ou puramente constante: $0$ (conta apenas a atribuição).
+        \item \textbf{Primitivas removidas pela Missão:} a lista dinâmica \texttt{[float(p[0]), float(p[1]), float(p[2])]}, que custava $4a$ por pixel ($3 + 1$), dentro de \texttt{X.append(...)}.
+        \item \textbf{Primitivas introduzidas pela Missão:} três \texttt{X\_c.append(float(p[c]))} por pixel ($1o + 1a$ cada), as listas vazias \texttt{X\_G = []} e \texttt{X\_B = []} ($1a$ cada) e a tupla de referências \texttt{X\_canais = (X\_R, X\_G, X\_B)} ($3a$ da tupla $+ 1a$ da atribuição).
+        \item \textbf{Indexação:} \texttt{X[i][c]} e \texttt{X\_canais[c][i]} têm custo zero (só a expressão dentro do índice é contada). Os dois acessos fazem duas indexações e têm o mesmo vetor F.O.C.A.
+        \item \textbf{Desvios:} \texttt{if}/\texttt{else} e ternário contam a condição mais o ramo de maior custo. Um \texttt{if} sem \texttt{else} cujo corpo termina em \texttt{break} conta apenas a condição (pior caso sem disparo da poda). O \texttt{return} final não é contabilizado. As duas últimas regras são as únicas compatíveis com a equação oficial do Baseline.
+    \end{itemize}
+    \item \textbf{Parâmetros e Grade Experimental da Equipe (Crédito 2):}
+    \begin{itemize}
+        \item Quatro tamanhos de imagem: $n \in \{35\,000, \; 61\,875, \; 74\,400, \; 98\,000\}$ ($175 \times 200$, $275 \times 225$, $310 \times 240$ e $350 \times 280$) $\implies \bar{n} = 67\,318{,}75$.
+        \item Quantidades de clusters avaliadas: $K \in \{2, \; 3, \; 4\}$ $\implies \bar{K} = 3$ e $\overline{K^2} = 29/3 \approx 9{,}667$.
+        \item Número de iterações executadas na bancada: $I = 20$ ($\varepsilon = 0$ e \texttt{max\_iter} $= 20$, de modo que toda execução faz exatamente 20 iterações; semente fixa \texttt{random.seed(42)}).
+    \end{itemize}
+\end{itemize}
+
+\section{Mapeamento Cromático e Auditoria \textit{Bottom-Up} por Regime Temporal ($1$ vs. $I$)}
+
+A Tabela \ref{tab:foca_missao} traz os subtotais por bloco do \texttt{fcm\_soa.py}, copiados da saída do auditor. A parte fixa do laço principal ($g_1 = 2a$ e o teste final de saída $[1o, 1c, 4a]$) executa uma única vez e está no bloco A0. Assim, o Subtotal do Grupo A é exatamente a parte fixa de $f$ e o Subtotal do Grupo B é exatamente a parte proporcional a $I$. O bloco A0 reúne também as instruções simples de escopo 1 (\texttt{largura, altura = img.size}, listas vazias, \texttt{X\_canais}, \texttt{N}, \texttt{canais}, \texttt{paleta\_cores}, \texttt{Image.new} e \texttt{putdata}).
+
+\begin{table}[h!]
+\centering
+\caption{Auditoria analítica \textit{bottom-up} F.O.C.A. do script \texttt{FCM + Missão} da equipe (\texttt{fcm\_soa.py}) separada em Grupo A ($\times 1$) e Grupo B ($\times I$).}
+\vspace{0.15cm}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Regime / Bloco Estrutural} & \textbf{Escopo} & \dl{\textbf{Operações}}{\textbf{$O(n,K,I)$}} & \dl{\textbf{Comparações}}{\textbf{$C(n,K,I)$}} & \dl{\textbf{Alocações}}{\textbf{$A(n,K,I)$}} \\
+\midrule
+\rowcolor{corDelta}
+\textbf{A0.} Setup + Entrada/Saída de $I$ & $1$ & $1$ & $1$ & $23$ \\
+\rowcolor{corBeta}
+\textbf{A1.} Extração RGB (SoA) & $n$ & $4n + 1$ & $n + 1$ & $7n + 6$ \\
+\rowcolor{corAlpha}
+\textbf{A2.} Inicialização de $U$ & $n \times K$ & $5nK + 3n + 1$ & $3nK + 3n + 1$ & $13nK + 19n + 6$ \\
+\rowcolor{corAlpha}
+\textbf{A3.} Colorização Final (Argmax) & $n \times K$ & $nK + 3n + 1$ & $2nK + 2n + 1$ & $6nK + 17n + 6$ \\
+\rowcolor{corGrupo}
+\textbf{Subtotal Grupo A (Fixo)} & $\times 1$ & $6nK + 10n + 4$ & $5nK + 6n + 4$ & $19nK + 43n + 41$ \\
+\midrule
+\rowcolor{corDelta}
+\textbf{B0.} Passo e Controle de \texttt{iteracao} & $I \times 1$ & $I$ & $2I$ & $8I$ \\
+\rowcolor{corAlpha}
+\textbf{B1.} Atualizar Centroides $C$ & $I(K \times n)$ & \dl{$I(13nK$}{$+\,10K + 1)$} & \dl{$I(5nK$}{$+\,9K + 1)$} & \dl{$I(27nK$}{$+\,35K + 6)$} \\
+\rowcolor{corTheta}
+\textbf{B2.} Distâncias + Pertinência $U$ & $I(n \times K^2)$ & \dl{$I(6nK^2 + 20nK$}{$+\,5n + 1)$} & \dl{$I(2nK^2 + 11nK$}{$+\,3n + 1)$} & \dl{$I(7nK^2 + 46nK$}{$+\,19n + 6)$} \\
+\rowcolor{corGrupo}
+\textbf{Subtotal Grupo B (Iterativo)} & $\times I$ & \dl{$I(6nK^2 + 33nK$}{$+\,5n + 10K + 3)$} & \dl{$I(2nK^2 + 16nK$}{$+\,3n + 9K + 4)$} & \dl{$I(7nK^2 + 73nK$}{$+\,19n + 35K + 20)$} \\
+\bottomrule
+\end{tabular}
+\label{tab:foca_missao}
+\end{table}
+
+\textit{Memória de cálculo dos blocos modificados pela Missão:}
+\begin{itemize}
+    \item \textbf{A1, Baseline} (\texttt{for p in pixels\_2d:}, $L = n$). Corpo: \texttt{X.append([float(p[0]), float(p[1]), float(p[2])])} $=$ $1a$ (\texttt{append}) $+ 4a$ (lista dinâmica de 3 elementos) $+ 3o$ (três \texttt{float}) $\Rightarrow B = [3o, 0c, 5a]$. Laço: $O = (n+1) + 3n = 4n + 1$; $C = (n+1) + 0 = n + 1$; $A = 2 + 4(n+1) + 5n = 9n + 6$; $f_{A1} = 14n + 8$.
+    \item \textbf{A1, Missão.} Corpo: três linhas \texttt{X\_c.append(float(p[c]))}, cada uma com $1o + 1a$ $\Rightarrow B = [3o, 0c, 3a]$. Laço: $O = 4n + 1$; $C = n + 1$; $A = 2 + 4(n+1) + 3n = 7n + 6$; $f_{A1} = 12n + 8$. Resultado: $\Delta A_{A1} = -2n$, porque o pixel nunca é empacotado em uma lista.
+    \item \textbf{A0, Missão.} \texttt{X\_R = []}, \texttt{X\_G = []} e \texttt{X\_B = []} custam $3a$ (contra $1a$ de \texttt{X = []}), e \texttt{X\_canais = (X\_R, X\_G, X\_B)} custa $3a + 1a = 4a$. Resultado: $\Delta A_{A0} = +2 + 4 = +6$.
+    \item \textbf{B1 e B2, Missão.} \texttt{numerador[c] += u\_m * X\_canais[c][i]} custa $1o$ (\texttt{+=}) $+ 1o$ (\texttt{*}) $+ 1a = [2o, 0c, 1a]$, igual a \texttt{numerador[c] += u\_m * X[i][c]}. \texttt{diff = X\_canais[c][i] - C[j][c]} custa $[1o, 0c, 1a]$, igual ao Baseline. Resultado: $\Delta f_{B} = 0$.
+\end{itemize}
+
+\subsection{Homologação manual do script (trava obrigatória)}
+Para conferir o auditor, refazemos à mão o bloco B1 completo, de dentro para fora, e comparamos com as linhas 76--98 do \texttt{fcm\_soa.py} na tabela do \texttt{auditoria\_foca\_log.txt} (a coluna ``Linha'' do log usa a numeração do código-fonte).
+\begin{enumerate}
+    \item \textbf{Laço interno \texttt{for c in range(canais):}} ($L = 3$, constante resolvida de \texttt{canais = 3}). Corpo: \texttt{numerador[c] += u\_m * X\_canais[c][i]} $= [2, 0, 1]$. Pela fórmula fechada: $O = (3+1) + 3 \cdot 2 = 10$; $C = (3+1) + 3 \cdot 0 = 4$; $A = 2 + 4(3+1) + 3 \cdot 1 = 21$ $\Rightarrow [10, 4, 21] = 35$ primitivas. No log, a linha 89 tem vetor local de controle $[4, 4, 18]$, e a linha 90 tem $[2, 0, 1]$ executada 3 vezes: $[4 + 6, \; 4 + 0, \; 18 + 3] = [10, 4, 21]$.
+    \item \textbf{Laço de pixels \texttt{for i in range(N):}} ($L = n$). Corpo: \texttt{u\_m = U[i][j] ** m} $[1, 0, 1]$ $+$ \texttt{denominador += u\_m} $[1, 0, 1]$ $+$ laço interno $[10, 4, 21]$ $= [12, 4, 23]$. Laço: $O = (n+1) + 12n = 13n + 1$; $C = (n+1) + 4n = 5n + 1$; $A = 2 + 4(n+1) + 23n = 27n + 6$.
+    \item \textbf{Laço de canais do centroide} ($L = 3$). Corpo: \texttt{if denominador == 0.0} ($1c$) $+$ o maior ramo, \texttt{centroide\_j.append(numerador[c] / denominador)} ($1o + 1a$), contra $1a$ do ramo \texttt{append(0.0)}. Total: $[1, 1, 1]$. Laço: $O = 4 + 3 = 7$; $C = 4 + 3 = 7$; $A = 2 + 16 + 3 = 21$.
+    \item \textbf{Laço de clusters \texttt{for j in range(K):}} ($L = K$). Corpo: \texttt{numerador = [0.0] * canais} $[1, 0, 1]$ $+$ \texttt{denominador = 0.0} $[0, 0, 1]$ $+$ laço de pixels $+$ \texttt{centroide\_j = []} $[0, 0, 1]$ $+$ laço de canais $[7, 7, 21]$ $+$ \texttt{C.append(centroide\_j)} $[0, 0, 1]$ $= [13n + 9, \; 5n + 8, \; 27n + 31]$. Laço: $O = (K+1) + K(13n + 9) = 13nK + 10K + 1$; $C = (K+1) + K(5n + 8) = 5nK + 9K + 1$; $A = 2 + 4(K+1) + K(27n + 31) = 27nK + 35K + 6$.
+\end{enumerate}
+Multiplicado por $I$, o resultado coincide termo a termo com a linha B1 da Tabela \ref{tab:foca_missao} e com o subtotal do bloco no log ($f_{B1} = I(45nK + 54K + 8)$).
+
+\section{Integração Algébrica de 5 Termos e Confronto com o Baseline Oficial}
+
+Somando os Subtotais do Grupo A ($\times 1$) e do Grupo B ($\times I$) da Tabela \ref{tab:foca_missao}:
+\begin{align}
+O_{\text{Missão}}(n,K,I) &= 6I\,nK^2 + (33I + 6)\,nK + (5I + 10)\,n + 10I\,K + (3I + 4) \\
+C_{\text{Missão}}(n,K,I) &= 2I\,nK^2 + (16I + 5)\,nK + (3I + 6)\,n + 9I\,K + (4I + 4) \\
+A_{\text{Missão}}(n,K,I) &= 7I\,nK^2 + (73I + 19)\,nK + (19I + 43)\,n + 35I\,K + (20I + 41)
+\end{align}
+
+Somando $f_{\text{Missão}} = O + C + A$, obtém-se a \textbf{Equação Analítica de 5 Termos da Missão}:
+$$\boxed{f_{\text{Missão}}(n,K,I) = 15I\,nK^2 + (122I + 30)\,nK + (27I + 59)\,n + 54I\,K + (27I + 49)}$$
+
+A Tabela \ref{tab:delta_foca} compara os 5 coeficientes com a equação oficial do Baseline ($f_{\text{Baseline}}(n,K,I) = 15I\,nK^2 + (122I + 30)\,nK + (27I + 61)\,n + 54I\,K + (27I + 43)$), que o auditor reproduz sem diferença quando aplicado ao \texttt{FCM\_PURO\_v3.py}:
+
+\begin{table}[h!]
+\centering
+\caption{Confronto analítico de 5 termos entre o Baseline Oficial e o script da Missão (em função de $I$ e para $I = 20$).}
+\vspace{0.15cm}
+\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modelo Analítico (5 Termos)} & \textbf{Termo $\theta$ ($nK^2$)} & \textbf{Termo $\alpha_0$ ($nK$)} & \textbf{Termo $\beta_0$ ($n$)} & \textbf{Termo $\gamma$ ($K$)} & \textbf{Termo $\delta$ ($1$)} \\
+\midrule
+Baseline Simbólico ($f_{\text{Base}}(I)$) & $15I$ & $122I + 30$ & $27I + 61$ & $54I$ & $27I + 43$ \\
+Missão Simbólico ($f_{\text{Missão}}(I)$) & $15I$ & $122I + 30$ & $27I + 59$ & $54I$ & $27I + 49$ \\
+\midrule
+Baseline Avaliado no $I$ da Equipe & $300$ & $2470$ & $601$ & $1080$ & $583$ \\
+FCM + Missão Avaliado no $I$ da Equipe & $300$ & $2470$ & $599$ & $1080$ & $589$ \\
+\midrule
+\textbf{Diferença ($\Delta f = f_{\text{Missão}} - f_{\text{Base}}$)} & $0$ & $0$ & $-2$ & $0$ & $+6$ \\
+\bottomrule
+\end{tabular}
+\label{tab:delta_foca}
+\end{table}
+
+A Missão altera apenas os termos fixos (independentes de $I$) de $\beta_0$ e $\delta$, e apenas na componente de alocações: $\Delta O = 0$, $\Delta C = 0$ e $\Delta A = \Delta f = -2n + 6$. Na grade da equipe, isso representa entre $-0{,}013\%$ ($K = 4$) e $-0{,}030\%$ ($K = 2$) do custo total, ou seja, a teoria F.O.C.A. prevê que a SoA tenha praticamente o mesmo tempo que o Baseline.
+
+\section{Ponte de Projeção ($5 \to 4$ Termos), Normalização pela Média e Gráficos}
+
+Para $K \in \{2, 3, 4\}$, a projeção de mínimos quadrados é $K^2 \approx 6K - 8{,}333$ ($c_1 = 6$, $c_0 = -25/3$). Projetando os 5 termos da Missão nos 4 coeficientes do Crédito 2:
+$$\alpha_{\text{proj}} = 2470 + 6 \cdot 300 = 4270, \qquad \beta_{\text{proj}} = 599 - 8{,}333 \cdot 300 = -1901, \qquad \gamma_{\text{proj}} = 1080, \qquad \delta_{\text{proj}} = 589$$
+
+Como a grade é um produto cartesiano $\{n_i\} \times \{K_j\}$, o resíduo $n\,(K^2 - 6K + 8{,}333)$ é ortogonal às quatro funções de base $nK$, $n$, $K$ e $1$ na grade. A projeção acima é, portanto, exatamente o que o \texttt{curve\_fit} do Crédito 2 obteria se ajustasse o modelo de 4 termos à própria função $f(n,K)$.
+
+As médias na grade da equipe são $\bar{f} = 300 \cdot \bar{n}\,\overline{K^2} + 2470 \cdot \bar{n}\bar{K} + 599 \cdot \bar{n} + 1080 \cdot \bar{K} + 589 = 734\,384\,072{,}75$ primitivas e $\bar{T} = 5{,}566291$ s (média dos 12 tempos medidos da variante SoA, que coincide com $\alpha_T\bar{n}\bar{K} + \beta_T\bar{n} + \gamma_T\bar{K} + \delta_T$, já que o ajuste por mínimos quadrados com termo constante preserva a média). Os termos $\theta$, $\alpha_0$ e $\beta_0$ respondem, em média, por 26,58\%, 67,93\% e 5,49\% de $\bar{f}$. Os termos $\gamma$ e $\delta$ somam menos de 0,001\%.
+
+\begin{table}[h!]
+\centering
+\caption{Confronto entre os 4 Coeficientes Teóricos Projetados e os 4 Coeficientes Experimentais do Crédito 2 (brutos e normalizados pelas médias $\bar{f}$ e $\bar{T}$ da grade da equipe).}
+\vspace{0.15cm}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Métrica (Espaço de 4 Termos do Crédito 2)} & \textbf{Termo $\alpha$ ($nK$)} & \textbf{Termo $\beta$ ($n$)} & \textbf{Termo $\gamma$ ($K$)} & \textbf{Termo $\delta$ ($1$)} \\
+\midrule
+Coeficientes Teóricos Projetados Brutos ($\psi_{\text{proj}}$) & $4270$ & $-1901$ & $1080$ & $589$ \\
+Coeficientes Empíricos Brutos -- Crédito 2 ($\psi_T$) & $3{,}0978 \cdot 10^{-5}$ & $-8{,}1354 \cdot 10^{-6}$ & $-6{,}2831 \cdot 10^{-2}$ & $4{,}6328 \cdot 10^{-2}$ \\
+\midrule
+\textbf{Teoria Projetada Normalizada ($\hat{\psi}_{\text{proj}} = \psi_{\text{proj}} / \bar{f}$)} & $5{,}8144 \cdot 10^{-6}$ & $-2{,}5886 \cdot 10^{-6}$ & $1{,}4706 \cdot 10^{-6}$ & $8{,}0203 \cdot 10^{-7}$ \\
+\textbf{Experimento Normalizado ($\hat{\psi}_T = \psi_T / \bar{T}$)} & $5{,}5652 \cdot 10^{-6}$ & $-1{,}4615 \cdot 10^{-6}$ & $-1{,}1288 \cdot 10^{-2}$ & $8{,}3229 \cdot 10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\label{tab:teoria_exp}
+\end{table}
+
+\subsection{Gráficos Comparativos Normalizados pela Média ($\hat{f}(n,K)$ vs. $\hat{T}(n,K)$)}
+
+As figuras foram geradas pelo \texttt{gerador\_graficos\_credito3\_alunos.py}, lendo os coeficientes do \texttt{foca\_audit\_resultado.json} e os tempos da bancada SoA do Crédito 2.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.86\textwidth]{fig1_curvas_2D_por_K.png}
+    \caption{Curvas normalizadas pela média $\hat{f}(n,K)$ (linhas cheias) e $\hat{T}(n,K)$ (tracejadas) em função de $n$, para cada $K$.}
+    \label{fig:fig1}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.86\textwidth]{fig2_curvas_2D_por_n.png}
+    \caption{Curvas normalizadas pela média $\hat{f}(n,K)$ e $\hat{T}(n,K)$ em função de $K$, para cada um dos 4 valores de $n$.}
+    \label{fig:fig2}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{fig3_superficie_3D_foca.png}
+    \caption{Superfície analítica $\hat{f}(n,K)$ com os pontos empíricos $\hat{T}(n,K)$ sobre a malha da equipe (esquerda) e mapa de resíduos $(\hat{f} - \hat{T}) \times 100\%$ (direita).}
+    \label{fig:fig3}
+\end{figure}
+
+\clearpage
+\section{Discussão Física e Conclusões (Teoria F.O.C.A. vs. Microarquitetura)}
+
+\begin{itemize}
+    \item \textbf{Explicação Analítica do Coeficiente $\beta$ (Efeito do Termo $nK^2$):} A contagem bottom-up dá $\beta_{0,\text{Mis}} = 599 > 0$ (Tabela \ref{tab:delta_foca}): cada pixel custa primitivas fixas, e nenhum termo do algoritmo reduz o custo quando $n$ cresce. O termo $\theta\,nK^2$, que vem do laço \texttt{for k in range(K)} aninhado em \texttt{for j in range(K)} no cálculo da pertinência (bloco B2), não existe no modelo de 4 termos. Ao substituir $K^2$ pela reta secante $6K - 8{,}333$, ele se divide em $+6\theta = +1800$ no coeficiente de $nK$ e $-8{,}333\,\theta = -2500$ no coeficiente de $n$. Como $2500 > 599$, $\beta_{\text{proj}} = -1901$ fica negativo. Normalizados, $\hat{\beta}_{\text{proj}} = -2{,}59 \cdot 10^{-6}$ e $\hat{\beta}_T = -1{,}46 \cdot 10^{-6}$ têm o mesmo sinal e a mesma ordem de grandeza, e $\hat{\alpha}_{\text{proj}}$ e $\hat{\alpha}_T$ diferem só 4,5\%. O $\beta$ negativo do Crédito 2 não é erro de medição: é a assinatura do termo $nK^2$ absorvido pela secante, como já antecipado naquele relatório. A diferença de magnitude entre os dois $\hat{\beta}$ mostra que a curvatura real em $K$ é mais suave que a teórica: medido, $T(n, 4)/T(n, 2) \approx 2{,}12$, enquanto $f(n, 4)/f(n, 2) = 2{,}27$. Os coeficientes $\gamma_T < 0$ e $\delta_T$, quatro ordens de grandeza acima dos teóricos, não têm leitura física: a teoria prevê que esses termos pesem menos de 0,001\% do custo, e no ajuste eles apenas absorvem os efeitos de segunda ordem descritos a seguir.
+
+    \item \textbf{Aderência das Superfícies Normalizadas ($\hat{f}$ vs. $\hat{T}$):} O desvio médio absoluto entre as superfícies é 2,11\%, e o maior resíduo é $-5{,}23\%$ em $(n, K) = (98\,000, 2)$. Na Figura \ref{fig:fig1}, as curvas de $K = 3$ praticamente se sobrepõem, e todas as retas em $n$ são lineares tanto na teoria quanto no experimento. O mapa de resíduos (Figura \ref{fig:fig3}) mostra um padrão sistemático: a teoria superestima em $K = 4$ (até $+3{,}7\%$) e subestima em $K = 2$ (até $-5{,}2\%$, crescendo com $n$). Esse padrão aparece no tempo médio por primitiva, $\tau_{\text{ef}} = T/f$. O método F.O.C.A. supõe $\tau$ único, mas na bancada $\tau_{\text{ef}}$ cai de 7,84 para 7,28 ns quando $K$ vai de 2 para 4 (em $n = 35\,000$) e sobe de 7,84 para 8,02 ns quando $n$ vai de 35\,000 para 98\,000 (em $K = 2$). As primitivas do termo $nK^2$ operam sobre a lista \texttt{distancias}, de $K$ elementos, e escalares locais que ficam na cache L1, e por isso custam menos que a média. Já as primitivas por pixel ficam mais caras à medida que o conjunto de trabalho ($3n$ objetos \texttt{float}, mais as $n$ listas de \texttt{U}) ultrapassa a cache L2.
+
+    \item \textbf{Descolamento Físico ($\Delta f$ vs. $\Delta T$):} A teoria prevê $\Delta f = -2n + 6$, entre $-0{,}013\%$ e $-0{,}030\%$ do custo, só no Grupo A. Com $\tau_a \approx 1{,}17 \cdot 10^{-8}$ s calibrado no Crédito 1, isso vale cerca de $-2{,}3$ ms em $n = 98\,000$. Na bancada do Crédito 2, a SoA foi mais rápida que o Puro em todas as 12 combinações, entre $-2{,}7\%$ e $-4{,}5\%$ ($-3{,}2\%$ em média): de $-0{,}058$ s em $(35\,000, 2)$ a $-0{,}329$ s em $(98\,000, 4)$. O ganho medido é de 100 a 250 vezes o previsto. Mais importante, ele cresce com $n$ e com $K$, como os laços do Grupo B, e não só com $n$, como os $-2n$ do Grupo A. O $\alpha$ da SoA é 1,5\% menor que o do Puro, e o ganho equivale a cerca de 40--60 ns por pixel, por cluster e por iteração. O ganho nasce, portanto, justamente onde a contagem estática vê $\Delta f = 0$. A explicação está na microarquitetura do CPython, que o F.O.C.A. não modela:
+    \begin{itemize}
+        \item No Puro, \texttt{X[i][c]} lê o ponteiro \texttt{X[i]}, incrementa e decrementa o contador de referências do objeto lista do pixel $i$ (uma \textbf{escrita} na memória por acesso), lê o cabeçalho desse objeto, segue o ponteiro para o vetor de itens, que é uma segunda alocação, e só então chega ao \texttt{float}. Isso são dois objetos distintos por pixel (cerca de 100 bytes no total), espalhados pelo \textit{heap}. Na ordem de laços do bloco B1 (\texttt{for j: for i:}), a imagem inteira é varrida $K$ vezes por iteração. Para $n = 98\,000$, essas estruturas somam cerca de 10 MB, muito acima da L2 de 1,25 MB de um núcleo P do i7-13620H.
+        \item Na SoA, \texttt{X\_canais[c]} devolve sempre um dos mesmos três objetos lista, que ficam na L1, e \texttt{X\_R[i]} lê um vetor contíguo de ponteiros, com 8 ponteiros por linha de cache de 64 bytes. É um acesso sequencial, que o \textit{prefetcher} antecipa, e o conjunto de trabalho cai para cerca de 2,4 MB. Os objetos \texttt{float} são os mesmos nas duas variantes.
+        \item O Grupo A segue a teoria em sinal (a SoA não aloca as $n$ listas por pixel), mas sua contribuição é desprezível frente ao Grupo B, porque executa uma única vez contra $I = 20$.
+    \end{itemize}
+    A previsão original da Missão, de que a SoA seria mais lenta por perder localidade espacial, vale para memória contígua (C, NumPy). No CPython, o layout AoS de listas aninhadas já não tinha localidade a perder, e a SoA elimina um nível de indireção por acesso. As duas variantes foram medidas em sequência no mesmo dia, então parte da diferença pode vir de variação da máquina entre as rodadas. Ainda assim, o sinal é o mesmo nas 12 combinações e a diferença cresce com $nK$, o que indica um efeito real.
+\end{itemize}
+
+\textbf{Conclusão.} O auditor F.O.C.A. automatizado reproduz a equação oficial do Baseline e foi homologado manualmente no bloco B1. Para a Missão 3, a contagem estática prevê uma mudança irrelevante ($\Delta f = -2n + 6$, só em alocações e só no Grupo A), e a teoria explica corretamente a forma da função tempo: o termo $nK^2$ e o sinal negativo de $\beta$, com aderência média de 2,11\% entre as superfícies normalizadas. A diferença real de tempo entre SoA e Puro, porém, vem de onde o modelo não enxerga: dois acessos com o mesmo vetor $[O, C, A]$ percorrem caminhos de memória diferentes no CPython. O método F.O.C.A., com $\tau$ único por primitiva, descreve bem \textit{quanto} trabalho o algoritmo faz, mas não \textit{onde} os dados estão.
+
+\end{document}

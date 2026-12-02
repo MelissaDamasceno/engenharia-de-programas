@@ -1,0 +1,31 @@
+==============================================================================================
+  RELATÓRIO DE NORMALIZAÇÃO PELA MÉDIA E PONTE DE PROJEÇÃO (I = 20)
+  Fonte dos Coeficientes F.O.C.A.: JSON AST (../fcm/fcm_soa.py)
+==============================================================================================
+  Grade de n             : [35000, 61875, 74400, 98000] -> Média n_bar = 67,318.8
+  Grade de K             : [2, 3, 4] -> Média K_bar = 3.00 | (K^2)_bar = 9.67
+  Custo Médio F.O.C.A.   : f_bar = 734,384,072.75 primitivas
+  Tempo Médio Crédito 2  : T_bar = 5.566291 segundos
+----------------------------------------------------------------------------------------------
+  1. PARTICIPAÇÃO MÉDIA DOS 5 TERMOS REAIS NA GRADE EXPERIMENTAL:
+     * theta  (n*K^2) =      300  | Peso Médio na Grade:  26.5834%
+     * alpha0 (n*K)   =     2470  | Peso Médio na Grade:  67.9252%
+     * beta0  (n)     =      599  | Peso Médio na Grade:   5.4909%
+     * gamma0 (K)     =     1080  | Peso Médio na Grade:   0.0004%
+     * delta0 (1)     =      589  | Peso Médio na Grade:   0.0001%
+     * SOMA TOTAL     = 100.0000%
+----------------------------------------------------------------------------------------------
+  2. TABELA 3 — PONTE DE PROJEÇÃO ANALÍTICA (5 -> 4 TERMOS: K^2 ~ 6.00*K -8.33):
+  Parâmetro (4 Termos)   | Teórico Projetado (FOCA) | Norm. (c_proj / f_bar) | Norm. Exp. (c_exp / T_bar)
+  ------------------------------------------------------------------------------------------
+  alpha (n*K)            |                  4270.00 |             5.8144e-06 |             5.5652e-06
+  beta  (n) [Negativo!]  |                 -1901.00 |            -2.5886e-06 |            -1.4615e-06
+  gamma (K)              |                  1080.00 |             1.4706e-06 |            -1.1288e-02
+  delta (1)              |                   589.00 |             8.0203e-07 |             8.3229e-03
+----------------------------------------------------------------------------------------------
+  Desvio Médio Absoluto entre Superfícies Normalizadas |f_hat - T_hat|: 2.11%
+==============================================================================================
+[GRÁFICOS GERADOS COM SUCESSO]:
+  1) relatorio/fig1_curvas_2D_por_K.png
+  2) relatorio/fig2_curvas_2D_por_n.png
+  3) relatorio/fig3_superficie_3D_foca.png

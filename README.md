@@ -7,6 +7,7 @@ Bruno Novais, Caio Lucena e Melissa Damasceno. UNEB, Prof. Dr. Diego Frias Suare
 | [`calibracao_foca/`](calibracao_foca/) | Crédito 1: validação do setup (RTA) e calibração das primitivas F.O.C.A. (τ_a, τ_c, τ_o) |
 | [`kmeans/`](kmeans/) | Nosso k-means em Python puro (`k-means.py`) e saídas de exemplo |
 | [`fcm/`](fcm/) | Crédito 2: FCM Puro × FCM SoA (Missão 3), bancada oficial e relatório |
+| [`credito3/`](credito3/) | Crédito 3: auditor F.O.C.A. estático (AST + SymPy) do FCM Puro × SoA |
 | [`experimentador/`](experimentador/) | Experimentador da disciplina, único para todos os algoritmos, e os resultados de cada rodada |
 | [`imagens/`](imagens/) | Fotos originais e os conjuntos de imagens gerados a partir delas |
 | [`material/`](material/) | PDFs e modelos fornecidos pelo professor |

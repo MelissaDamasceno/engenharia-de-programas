@@ -1,0 +1,329 @@
+======================================================================================================================
+  AUDITORIA F.O.C.A. — BASELINE: ../fcm/FCM_PURO_v3.py (função fcm_processar_imagem)
+======================================================================================================================
+  Linha | G | Escopo de Laços Ativo | Vetor Local [O, C, A]          | Código Python
+  --------------------------------------------------------------------------------------------------------------------
+     11 | A | 1                     | [0, 0, 2]                      | largura, altura = img.size   # desempacotamento (2A)
+     14 | A | 1                     | [0, 0, 1]                      | pixels_2d = list(img.getdata())
+     22 | A | 1                     | [0, 0, 1]                      | X = []
+     23 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for p in pixels_2d:   # laço L=n
+     24 | A | n                     | [3, 0, 5]                      | X.append([float(p[0]), float(p[1]), float(p[2])])
+     26 | A | 1                     | [0, 0, 1]                      | N = len(X)
+     27 | A | 1                     | [0, 0, 1]                      | canais = 3
+     29 | A | 1                     | [0, 0, 1]                      | paleta_cores = [
+     43 | A | 1                     | [0, 0, 1]                      | U = []
+     44 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+     45 | A | n                     | [0, 0, 1]                      | linha = []
+     46 | A | n                     | [0, 0, 1]                      | soma_linha = 0.0
+     47 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     48 | A | n > K                 | [1, 0, 2]                      | val = random.random()
+     49 | A | n > K                 | [0, 0, 1]                      | linha.append(val)
+     50 | A | n > K                 | [1, 0, 1]                      | soma_linha += val
+     52 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     53 | A | n > K                 | [0, 1, 0]                      | if soma_linha == 0.0:   # if: cond + max(ramos)
+     54 | A | n > K                 | [1, 0, 1]                      | linha[j] = 1.0 / K
+     56 |~A | n > K                 | [1, 0, 1]                      | linha[j] = linha[j] / soma_linha   # (ramo descartado)
+     57 | A | n                     | [0, 0, 1]                      | U.append(linha)
+     60 | B | 1                     | [I + 1, I + 1, 4*I + 6]        | for iteracao in range(max_iter):   # laço principal L=I
+     68 | B | I                     | [0, 0, 1]                      | C = []
+     69 | B | I                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     70 | B | I > K                 | [1, 0, 1]                      | numerador = [0.0] * canais
+     71 | B | I > K                 | [0, 0, 1]                      | denominador = 0.0
+     73 | B | I > K                 | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+     74 | B | I > K > n             | [1, 0, 1]                      | u_m = U[i][j] ** m
+     75 | B | I > K > n             | [1, 0, 1]                      | denominador += u_m
+     82 | B | I > K > n             | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+     83 | B | I > K > n > 3         | [2, 0, 1]                      | numerador[c] += u_m * X[i][c]
+     85 | B | I > K                 | [0, 0, 1]                      | centroide_j = []
+     86 | B | I > K                 | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+     87 | B | I > K > 3             | [0, 1, 0]                      | if denominador == 0.0:   # if: cond + max(ramos)
+     88 |~B | I > K > 3             | [0, 0, 1]                      | centroide_j.append(0.0)   # (ramo descartado)
+     90 | B | I > K > 3             | [1, 0, 1]                      | centroide_j.append(numerador[c] / denominador)
+     91 | B | I > K                 | [0, 0, 1]                      | C.append(centroide_j)
+     93 | B | I                     | [0, 0, 1]                      | U_nova = []
+     94 | B | I                     | [0, 0, 1]                      | max_diff = 0.0
+    103 | B | I                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+    104 | B | I > n                 | [1, 0, 1]                      | linha_nova = [0.0] * K
+    105 | B | I > n                 | [1, 0, 1]                      | distancias = [0.0] * K
+    107 | B | I > n                 | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    108 | B | I > n > K             | [0, 0, 1]                      | soma_quadrados = 0.0
+    109 | B | I > n > K             | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+    110 | B | I > n > K > 3         | [1, 0, 1]                      | diff = X[i][c] - C[j][c]
+    111 | B | I > n > K > 3         | [2, 0, 1]                      | soma_quadrados += diff * diff
+    112 | B | I > n > K             | [1, 0, 1]                      | distancias[j] = soma_quadrados ** 0.5
+    120 | B | I > n                 | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    121 | B | I > n > K             | [0, 1, 0]                      | if distancias[j] == 0.0:   # guarda com parada: só a condição
+    122 |~B | I > n > K             | [0, 0, 1]                      | linha_nova[j] = 1.0   # (poda não disparada)
+    123 |~B | I > n > K             | [K + 1, K + 1, 4*K + 6]        | for k in range(K):   # (poda não disparada) laço L=K
+    124 |~B | I > n > K > K         | [0, 1, 0]                      | if k != j:   # (poda não disparada) if: cond + max(ramos)
+    125 |~B | I > n > K > K         | [0, 0, 1]                      | linha_nova[k] = 0.0   # (poda não disparada)
+    126 |~B | I > n > K             | [0, 0, 0]                      | break   # (poda não disparada)
+    128 | B | I > n > K             | [0, 0, 1]                      | soma_dist = 0.0
+    129 | B | I > n > K             | [K + 1, K + 1, 4*K + 6]        | for k in range(K):   # laço L=K
+    130 | B | I > n > K > K         | [0, 1, 1]                      | d_k = distancias[k] if distancias[k] > 0.0 else 1e-10
+    131 | B | I > n > K > K         | [1, 0, 1]                      | razao = distancias[j] / d_k
+    132 | B | I > n > K > K         | [4, 0, 1]                      | soma_dist += razao ** (2.0 / (m - 1.0))
+    134 | B | I > n > K             | [1, 1, 1]                      | pertinencia = 1.0 / soma_dist if soma_dist > 0.0 else (1.0 / K)
+    135 | B | I > n > K             | [0, 0, 1]                      | linha_nova[j] = pertinencia
+    137 | B | I > n > K             | [1, 0, 1]                      | diff_u = pertinencia - U[i][j]
+    138 | B | I > n > K             | [0, 1, 0]                      | if diff_u < 0:   # if: cond + max(ramos)
+    139 | B | I > n > K             | [1, 0, 1]                      | diff_u = -diff_u
+    140 | B | I > n > K             | [0, 1, 0]                      | if diff_u > max_diff:   # if: cond + max(ramos)
+    141 | B | I > n > K             | [0, 0, 1]                      | max_diff = diff_u
+    143 | B | I > n                 | [0, 0, 1]                      | U_nova.append(linha_nova)
+    146 | B | I                     | [0, 0, 1]                      | U = U_nova
+    148 | B | I                     | [0, 1, 0]                      | if max_diff < epsilon:   # guarda com parada: só a condição
+    149 |~B | I                     | [0, 0, 0]                      | print(f"-> Convergiu na iteração {iteracao}!")   # (poda não disparada)
+    150 |~B | I                     | [0, 0, 0]                      | break   # (poda não disparada)
+    153 | A | 1                     | [0, 0, 1]                      | pixels_segmentados_lista = []
+    154 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+    155 | A | n                     | [0, 0, 1]                      | maior_pertinencia = -1.0
+    156 | A | n                     | [0, 0, 1]                      | cluster_vencedor = 0
+    157 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    158 | A | n > K                 | [0, 1, 0]                      | if U[i][j] > maior_pertinencia:   # if: cond + max(ramos)
+    159 | A | n > K                 | [0, 0, 1]                      | maior_pertinencia = U[i][j]
+    160 | A | n > K                 | [0, 0, 1]                      | cluster_vencedor = j
+    162 | A | n                     | [1, 0, 1]                      | cor = paleta_cores[cluster_vencedor % len(paleta_cores)]
+    163 | A | n                     | [0, 0, 4]                      | pixels_segmentados_lista.append((cor[0], cor[1], cor[2]))
+    166 | A | 1                     | [0, 0, 1]                      | imagem_final = Image.new("RGB", (largura, altura))
+    167 | A | 1                     | [0, 0, 1]                      | imagem_final.putdata(pixels_segmentados_lista)
+    169 | A | 1                     | [0, 0, 0]                      | return C, U, imagem_final   # retorno: não contabilizado
+  (~ = linha listada mas fora do pior caso: poda não disparada ou ramo descartado)
+----------------------------------------------------------------------------------------------------------------------
+  SUBTOTAIS POR BLOCO (vetores já multiplicados pelas repetições do bloco)
+  [A] A0. instruções simples + entrada/saída do laço de I
+        O = 1
+        C = 1
+        A = 17
+        f = 19
+  [A] A1. L23: for p in pixels_2d:
+        O = 4*n + 1
+        C = n + 1
+        A = 9*n + 6
+        f = 14*n + 8
+  [A] A2. L44: for i in range(N):
+        O = 5*n*K + 3*n + 1
+        C = 3*n*K + 3*n + 1
+        A = 13*n*K + 19*n + 6
+        f = 21*n*K + 25*n + 8
+  [B] B0. passo e controle de iteracao + instruções simples (×I)
+        O = I
+        C = 2*I
+        A = 8*I
+        f = 11*I
+  [B] B1. L69: for j in range(K):
+        O = 13*I*n*K + 10*I*K + I
+        C = 5*I*n*K + 9*I*K + I
+        A = 27*I*n*K + 35*I*K + 6*I
+        f = 45*I*n*K + 54*I*K + 8*I
+  [B] B2. L103: for i in range(N):
+        O = 6*I*n*K**2 + 20*I*n*K + 5*I*n + I
+        C = 2*I*n*K**2 + 11*I*n*K + 3*I*n + I
+        A = 7*I*n*K**2 + 46*I*n*K + 19*I*n + 6*I
+        f = 15*I*n*K**2 + 77*I*n*K + 27*I*n + 8*I
+  [A] A3. L154: for i in range(N):
+        O = n*K + 3*n + 1
+        C = 2*n*K + 2*n + 1
+        A = 6*n*K + 17*n + 6
+        f = 9*n*K + 22*n + 8
+----------------------------------------------------------------------------------------------------------------------
+  Subtotal GRUPO A (×1):
+        O = 6*n*K + 10*n + 4
+        C = 5*n*K + 6*n + 4
+        A = 19*n*K + 45*n + 35
+        f = 30*n*K + 61*n + 43
+  Subtotal GRUPO B (×I):
+        O = 6*I*n*K**2 + 33*I*n*K + 5*I*n + 10*I*K + 3*I
+        C = 2*I*n*K**2 + 16*I*n*K + 3*I*n + 9*I*K + 4*I
+        A = 7*I*n*K**2 + 73*I*n*K + 19*I*n + 35*I*K + 20*I
+        f = 15*I*n*K**2 + 122*I*n*K + 27*I*n + 54*I*K + 27*I
+  (a parte fixa do laço principal, g_1 = [0, 0, 2] e o teste final de saída [1, 1, 4], executa 1 vez e está no bloco A0)
+----------------------------------------------------------------------------------------------------------------------
+  POLINÔMIOS TOTAIS (Grupo A + Grupo B):
+    O(n,K,I) = 6*I*n*K**2 + (33*I + 6)*n*K + (5*I + 10)*n + 10*I*K + 3*I + 4
+    C(n,K,I) = 2*I*n*K**2 + (16*I + 5)*n*K + (3*I + 6)*n + 9*I*K + 4*I + 4
+    A(n,K,I) = 7*I*n*K**2 + (73*I + 19)*n*K + (19*I + 45)*n + 35*I*K + 20*I + 35
+    f(n,K,I) = 15*I*n*K**2 + (122*I + 30)*n*K + (27*I + 61)*n + 54*I*K + 27*I + 43
+  Verificação cruzada Σ(execuções × vetor local) == total: OK
+
+  Homologação do Baseline contra a equação oficial do professor:
+    f_oficial = 15*I*n*K**2 + (122*I + 30)*n*K + (27*I + 61)*n + 54*I*K + 27*I + 43
+    resultado : IDÊNTICO
+
+======================================================================================================================
+  AUDITORIA F.O.C.A. — MISSÃO: ../fcm/fcm_soa.py (função fcm_processar_imagem)
+======================================================================================================================
+  Linha | G | Escopo de Laços Ativo | Vetor Local [O, C, A]          | Código Python
+  --------------------------------------------------------------------------------------------------------------------
+     11 | A | 1                     | [0, 0, 2]                      | largura, altura = img.size   # desempacotamento (2A)
+     14 | A | 1                     | [0, 0, 1]                      | pixels_2d = list(img.getdata())
+     24 | A | 1                     | [0, 0, 1]                      | X_R = []
+     25 | A | 1                     | [0, 0, 1]                      | X_G = []
+     26 | A | 1                     | [0, 0, 1]                      | X_B = []
+     27 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for p in pixels_2d:   # laço L=n
+     28 | A | n                     | [1, 0, 1]                      | X_R.append(float(p[0]))
+     29 | A | n                     | [1, 0, 1]                      | X_G.append(float(p[1]))
+     30 | A | n                     | [1, 0, 1]                      | X_B.append(float(p[2]))
+     31 | A | 1                     | [0, 0, 4]                      | X_canais = (X_R, X_G, X_B)
+     33 | A | 1                     | [0, 0, 1]                      | N = len(X_R)
+     34 | A | 1                     | [0, 0, 1]                      | canais = 3
+     36 | A | 1                     | [0, 0, 1]                      | paleta_cores = [
+     50 | A | 1                     | [0, 0, 1]                      | U = []
+     51 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+     52 | A | n                     | [0, 0, 1]                      | linha = []
+     53 | A | n                     | [0, 0, 1]                      | soma_linha = 0.0
+     54 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     55 | A | n > K                 | [1, 0, 2]                      | val = random.random()
+     56 | A | n > K                 | [0, 0, 1]                      | linha.append(val)
+     57 | A | n > K                 | [1, 0, 1]                      | soma_linha += val
+     59 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     60 | A | n > K                 | [0, 1, 0]                      | if soma_linha == 0.0:   # if: cond + max(ramos)
+     61 | A | n > K                 | [1, 0, 1]                      | linha[j] = 1.0 / K
+     63 |~A | n > K                 | [1, 0, 1]                      | linha[j] = linha[j] / soma_linha   # (ramo descartado)
+     64 | A | n                     | [0, 0, 1]                      | U.append(linha)
+     67 | B | 1                     | [I + 1, I + 1, 4*I + 6]        | for iteracao in range(max_iter):   # laço principal L=I
+     75 | B | I                     | [0, 0, 1]                      | C = []
+     76 | B | I                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+     77 | B | I > K                 | [1, 0, 1]                      | numerador = [0.0] * canais
+     78 | B | I > K                 | [0, 0, 1]                      | denominador = 0.0
+     80 | B | I > K                 | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+     81 | B | I > K > n             | [1, 0, 1]                      | u_m = U[i][j] ** m
+     82 | B | I > K > n             | [1, 0, 1]                      | denominador += u_m
+     89 | B | I > K > n             | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+     90 | B | I > K > n > 3         | [2, 0, 1]                      | numerador[c] += u_m * X_canais[c][i]  # MISSÃO 3 (SoA)
+     92 | B | I > K                 | [0, 0, 1]                      | centroide_j = []
+     93 | B | I > K                 | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+     94 | B | I > K > 3             | [0, 1, 0]                      | if denominador == 0.0:   # if: cond + max(ramos)
+     95 |~B | I > K > 3             | [0, 0, 1]                      | centroide_j.append(0.0)   # (ramo descartado)
+     97 | B | I > K > 3             | [1, 0, 1]                      | centroide_j.append(numerador[c] / denominador)
+     98 | B | I > K                 | [0, 0, 1]                      | C.append(centroide_j)
+    100 | B | I                     | [0, 0, 1]                      | U_nova = []
+    101 | B | I                     | [0, 0, 1]                      | max_diff = 0.0
+    110 | B | I                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+    111 | B | I > n                 | [1, 0, 1]                      | linha_nova = [0.0] * K
+    112 | B | I > n                 | [1, 0, 1]                      | distancias = [0.0] * K
+    114 | B | I > n                 | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    115 | B | I > n > K             | [0, 0, 1]                      | soma_quadrados = 0.0
+    116 | B | I > n > K             | [4, 4, 18]                     | for c in range(canais):   # laço L=3
+    117 | B | I > n > K > 3         | [1, 0, 1]                      | diff = X_canais[c][i] - C[j][c]  # MISSÃO 3 (SoA)
+    118 | B | I > n > K > 3         | [2, 0, 1]                      | soma_quadrados += diff * diff
+    119 | B | I > n > K             | [1, 0, 1]                      | distancias[j] = soma_quadrados ** 0.5
+    127 | B | I > n                 | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    128 | B | I > n > K             | [0, 1, 0]                      | if distancias[j] == 0.0:   # guarda com parada: só a condição
+    129 |~B | I > n > K             | [0, 0, 1]                      | linha_nova[j] = 1.0   # (poda não disparada)
+    130 |~B | I > n > K             | [K + 1, K + 1, 4*K + 6]        | for k in range(K):   # (poda não disparada) laço L=K
+    131 |~B | I > n > K > K         | [0, 1, 0]                      | if k != j:   # (poda não disparada) if: cond + max(ramos)
+    132 |~B | I > n > K > K         | [0, 0, 1]                      | linha_nova[k] = 0.0   # (poda não disparada)
+    133 |~B | I > n > K             | [0, 0, 0]                      | break   # (poda não disparada)
+    135 | B | I > n > K             | [0, 0, 1]                      | soma_dist = 0.0
+    136 | B | I > n > K             | [K + 1, K + 1, 4*K + 6]        | for k in range(K):   # laço L=K
+    137 | B | I > n > K > K         | [0, 1, 1]                      | d_k = distancias[k] if distancias[k] > 0.0 else 1e-10
+    138 | B | I > n > K > K         | [1, 0, 1]                      | razao = distancias[j] / d_k
+    139 | B | I > n > K > K         | [4, 0, 1]                      | soma_dist += razao ** (2.0 / (m - 1.0))
+    141 | B | I > n > K             | [1, 1, 1]                      | pertinencia = 1.0 / soma_dist if soma_dist > 0.0 else (1.0 / K)
+    142 | B | I > n > K             | [0, 0, 1]                      | linha_nova[j] = pertinencia
+    144 | B | I > n > K             | [1, 0, 1]                      | diff_u = pertinencia - U[i][j]
+    145 | B | I > n > K             | [0, 1, 0]                      | if diff_u < 0:   # if: cond + max(ramos)
+    146 | B | I > n > K             | [1, 0, 1]                      | diff_u = -diff_u
+    147 | B | I > n > K             | [0, 1, 0]                      | if diff_u > max_diff:   # if: cond + max(ramos)
+    148 | B | I > n > K             | [0, 0, 1]                      | max_diff = diff_u
+    150 | B | I > n                 | [0, 0, 1]                      | U_nova.append(linha_nova)
+    153 | B | I                     | [0, 0, 1]                      | U = U_nova
+    155 | B | I                     | [0, 1, 0]                      | if max_diff < epsilon:   # guarda com parada: só a condição
+    156 |~B | I                     | [0, 0, 0]                      | print(f"-> Convergiu na iteração {iteracao}!")   # (poda não disparada)
+    157 |~B | I                     | [0, 0, 0]                      | break   # (poda não disparada)
+    160 | A | 1                     | [0, 0, 1]                      | pixels_segmentados_lista = []
+    161 | A | 1                     | [n + 1, n + 1, 4*n + 6]        | for i in range(N):   # laço L=n
+    162 | A | n                     | [0, 0, 1]                      | maior_pertinencia = -1.0
+    163 | A | n                     | [0, 0, 1]                      | cluster_vencedor = 0
+    164 | A | n                     | [K + 1, K + 1, 4*K + 6]        | for j in range(K):   # laço L=K
+    165 | A | n > K                 | [0, 1, 0]                      | if U[i][j] > maior_pertinencia:   # if: cond + max(ramos)
+    166 | A | n > K                 | [0, 0, 1]                      | maior_pertinencia = U[i][j]
+    167 | A | n > K                 | [0, 0, 1]                      | cluster_vencedor = j
+    169 | A | n                     | [1, 0, 1]                      | cor = paleta_cores[cluster_vencedor % len(paleta_cores)]
+    170 | A | n                     | [0, 0, 4]                      | pixels_segmentados_lista.append((cor[0], cor[1], cor[2]))
+    173 | A | 1                     | [0, 0, 1]                      | imagem_final = Image.new("RGB", (largura, altura))
+    174 | A | 1                     | [0, 0, 1]                      | imagem_final.putdata(pixels_segmentados_lista)
+    176 | A | 1                     | [0, 0, 0]                      | return C, U, imagem_final   # retorno: não contabilizado
+  (~ = linha listada mas fora do pior caso: poda não disparada ou ramo descartado)
+----------------------------------------------------------------------------------------------------------------------
+  SUBTOTAIS POR BLOCO (vetores já multiplicados pelas repetições do bloco)
+  [A] A0. instruções simples + entrada/saída do laço de I
+        O = 1
+        C = 1
+        A = 23
+        f = 25
+  [A] A1. L27: for p in pixels_2d:
+        O = 4*n + 1
+        C = n + 1
+        A = 7*n + 6
+        f = 12*n + 8
+  [A] A2. L51: for i in range(N):
+        O = 5*n*K + 3*n + 1
+        C = 3*n*K + 3*n + 1
+        A = 13*n*K + 19*n + 6
+        f = 21*n*K + 25*n + 8
+  [B] B0. passo e controle de iteracao + instruções simples (×I)
+        O = I
+        C = 2*I
+        A = 8*I
+        f = 11*I
+  [B] B1. L76: for j in range(K):
+        O = 13*I*n*K + 10*I*K + I
+        C = 5*I*n*K + 9*I*K + I
+        A = 27*I*n*K + 35*I*K + 6*I
+        f = 45*I*n*K + 54*I*K + 8*I
+  [B] B2. L110: for i in range(N):
+        O = 6*I*n*K**2 + 20*I*n*K + 5*I*n + I
+        C = 2*I*n*K**2 + 11*I*n*K + 3*I*n + I
+        A = 7*I*n*K**2 + 46*I*n*K + 19*I*n + 6*I
+        f = 15*I*n*K**2 + 77*I*n*K + 27*I*n + 8*I
+  [A] A3. L161: for i in range(N):
+        O = n*K + 3*n + 1
+        C = 2*n*K + 2*n + 1
+        A = 6*n*K + 17*n + 6
+        f = 9*n*K + 22*n + 8
+----------------------------------------------------------------------------------------------------------------------
+  Subtotal GRUPO A (×1):
+        O = 6*n*K + 10*n + 4
+        C = 5*n*K + 6*n + 4
+        A = 19*n*K + 43*n + 41
+        f = 30*n*K + 59*n + 49
+  Subtotal GRUPO B (×I):
+        O = 6*I*n*K**2 + 33*I*n*K + 5*I*n + 10*I*K + 3*I
+        C = 2*I*n*K**2 + 16*I*n*K + 3*I*n + 9*I*K + 4*I
+        A = 7*I*n*K**2 + 73*I*n*K + 19*I*n + 35*I*K + 20*I
+        f = 15*I*n*K**2 + 122*I*n*K + 27*I*n + 54*I*K + 27*I
+  (a parte fixa do laço principal, g_1 = [0, 0, 2] e o teste final de saída [1, 1, 4], executa 1 vez e está no bloco A0)
+----------------------------------------------------------------------------------------------------------------------
+  POLINÔMIOS TOTAIS (Grupo A + Grupo B):
+    O(n,K,I) = 6*I*n*K**2 + (33*I + 6)*n*K + (5*I + 10)*n + 10*I*K + 3*I + 4
+    C(n,K,I) = 2*I*n*K**2 + (16*I + 5)*n*K + (3*I + 6)*n + 9*I*K + 4*I + 4
+    A(n,K,I) = 7*I*n*K**2 + (73*I + 19)*n*K + (19*I + 43)*n + 35*I*K + 20*I + 41
+    f(n,K,I) = 15*I*n*K**2 + (122*I + 30)*n*K + (27*I + 59)*n + 54*I*K + 27*I + 49
+  Verificação cruzada Σ(execuções × vetor local) == total: OK
+
+======================================================================================================================
+  CONFRONTO ALGÉBRICO  Delta_f = f_Missao(n,K,I) - f_Baseline(n,K,I)
+======================================================================================================================
+  Delta_O = 0
+  Delta_C = 0
+  Delta_A = -2*n + 6
+  Delta_f = -2*n + 6
+----------------------------------------------------------------------------------------------------------------------
+  Monômio          | Baseline       | Missão         | Delta_O    | Delta_C    | Delta_A    | Delta_f   
+  --------------------------------------------------------------------------------------------------------------------
+  theta  (n*K^2)   | 15*I           | 15*I           | 0          | 0          | 0          | 0         
+  alpha0 (n*K)     | 122*I + 30     | 122*I + 30     | 0          | 0          | 0          | 0         
+  beta0  (n)       | 27*I + 61      | 27*I + 59      | 0          | 0          | -2         | -2          <== alterado
+  gamma0 (K)       | 54*I           | 54*I           | 0          | 0          | 0          | 0         
+  delta0 (1)       | 27*I + 43      | 27*I + 49      | 0          | 0          | 6          | 6           <== alterado
+----------------------------------------------------------------------------------------------------------------------
+  Monômios alterados pela Missão: beta0  (n), delta0 (1)
+----------------------------------------------------------------------------------------------------------------------
+  COEFICIENTES AVALIADOS EM I = 20  (Tabela 2 do relatório)
+  Modelo                   |        theta |       alpha0 |        beta0 |       gamma0 |       delta0
+  Baseline                 |          300 |         2470 |          601 |         1080 |          583
+  FCM + Missão             |          300 |         2470 |          599 |         1080 |          589
+  Diferença (Missão-Base)  |           +0 |           +0 |           -2 |           +0 |           +6
+======================================================================================================================
